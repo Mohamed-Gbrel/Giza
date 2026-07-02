@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1D5FD6">
+<title>نظام متابعة لجان YLY - الجيزة</title>
+
+<!-- خطوط جوجل: Cairo للنصوص العربية، JetBrains Mono للأرقام والإحصائيات -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+/* ==========================================================================
+   نظام متابعة لجان YLY - الجيزة
+   ملف التنسيقات (CSS)
+   ========================================================================== */
+
+/* ----- 1) المتغيرات الأساسية (Design Tokens) -----
+   كل ألوان وقياسات الموقع معرّفة هنا، لتسهيل تغيير الهوية البصرية بالكامل
+   من مكان واحد فقط. */
+:root {
+  /* الألوان الأساسية */
+  --midnight: #0B2A4A;         /* أزرق داكن جداً: عناوين، لجنة PR */
+  --brand-blue: #1D5FD6;       /* الأزرق الأساسي: لجنة HR، الأزرار الرئيسية */
+  --brand-blue-light: #4C8DFB; /* أزرق فاتح: التركيز (focus)، تدرجات */
+  --sky-tint: #EAF2FF;         /* أزرق باهت جداً: خلفيات ثانوية */
+  --page-bg: #F5F8FD;          /* خلفية الصفحة العامة */
+  --paper: #FFFFFF;            /* لون البطاقات والأسطح */
+
+  --ember-orange: #D9640F;       /* برتقالي غامق: زر الغياب، لجنة OR */
+  --ember-orange-light: #F4791F; /* برتقالي فاتح: لمسات وزخارف */
+
+  --alert-red: #DC3545;        /* أحمر التنبيه: لجنة SM، صف الغياب المتكرر */
+  --success-green: #16A34A;    /* أخضر: زر الحضور */
+
+  /* ألوان النصوص */
+  --ink: #142238;
+  --ink-soft: #5B6B85;
+  --ink-faint: #94A3BB;
+  --border-soft: #E3EAF6;
+
+  /* الخطوط */
+  --font-ar: 'Cairo', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+
+  /* الاستدارات والظلال */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+
+  --shadow-sm: 0 2px 10px rgba(11, 42, 74, 0.06);
+  --shadow-md: 0 10px 26px rgba(11, 42, 74, 0.10);
+  --shadow-lg: 0 22px 50px rgba(11, 42, 74, 0.16);
+
+  --transition-base: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ----- 2) إعادة ضبط عامة (Reset) ----- */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-ar);
+  background: var(--page-bg);
+  color: var(--ink);
+  line-height: 1.55;
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+button, input { font-family: inherit; }
+
+/* إظهار مؤشر تركيز واضح عند التنقل بالكيبورد (لضمان سهولة الوصول) */
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--brand-blue-light);
+  outline-offset: 2px;
+}
+
+/* احترام تفضيل تقليل الحركة لدى من يفعّله في نظامه */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* كلاس مساعد عام لإخفاء أي عنصر عبر JavaScript */
+.hidden { display: none !important; }
+
+/* ----- 3) الخلفية الزخرفية ----- */
+.bg-decor {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.16;
+}
+.blob-blue {
+  width: 480px; height: 480px;
+  background: var(--brand-blue);
+  top: -140px; left: -110px;
+}
+.blob-orange {
+  width: 420px; height: 420px;
+  background: var(--ember-orange-light);
+  bottom: -150px; right: -120px;
+}
+
+/* ----- 4) الهيدر ----- */
+.app-header {
+  position: relative;
+  z-index: 1;
+  padding: 30px 24px 18px;
+}
+.header-inner { max-width: 1100px; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.brand-badge {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--paper);
+  background: linear-gradient(135deg, var(--brand-blue), var(--midnight));
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.05em;
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+.brand-text h1 {
+  font-size: clamp(1.25rem, 2.4vw, 1.8rem);
+  font-weight: 800;
+  color: var(--midnight);
+}
+.brand-text p {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  margin-top: 3px;
+}
+
+/* ----- 5) المحتوى الرئيسي والتنقل بين الواجهتين ----- */
+.app-main {
+  position: relative;
+  z-index: 1;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 10px 24px 60px;
+}
+
+/* كل "واجهة" (view) مخفية افتراضياً، وتظهر فقط عند إضافة كلاس active */
+.view { display: none; }
+.view.active {
+  display: block;
+  animation: viewIn 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ----- 6) الواجهة الرئيسية: عنوان القسم وبطاقات اللجان ----- */
+.section-intro { text-align: center; margin: 26px 0 30px; }
+.section-intro h2 { font-size: 1.5rem; font-weight: 800; color: var(--midnight); margin-bottom: 6px; }
+.section-intro p { color: var(--ink-soft); font-size: 0.95rem; }
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+@media (min-width: 860px) {
+  .cards-grid { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 520px) {
+  .cards-grid { grid-template-columns: 1fr; }
+}
+
+.committee-card {
+  position: relative;
+  background: var(--paper);
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: 30px 20px 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 9px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+}
+/* شريط علوي رفيع بلون اللجنة */
+.committee-card::before {
+  content: '';
+  position: absolute; top: 0; right: 0; left: 0; height: 5px;
+}
+.committee-card:hover,
+.committee-card:focus-visible {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lg);
+}
+.committee-card:active { transform: translateY(-2px) scale(0.99); }
+
+/* ألوان مميزة لكل لجنة (شريط علوي + أيقونة + حدود عند التمرير) */
+.card-hr::before { background: var(--brand-blue); }
+.card-or::before { background: var(--ember-orange); }
+.card-sm::before { background: var(--alert-red); }
+.card-pr::before { background: var(--midnight); }
+
+.card-hr:hover, .card-hr:focus-visible { border-color: var(--brand-blue); }
+.card-or:hover, .card-or:focus-visible { border-color: var(--ember-orange); }
+.card-sm:hover, .card-sm:focus-visible { border-color: var(--alert-red); }
+.card-pr:hover, .card-pr:focus-visible { border-color: var(--midnight); }
+
+.card-icon {
+  width: 58px; height: 58px;
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform var(--transition-base);
+}
+.card-icon svg { width: 28px; height: 28px; }
+.committee-card:hover .card-icon { transform: scale(1.08) rotate(-4deg); }
+
+.card-hr .card-icon { color: var(--brand-blue); background: rgba(29, 95, 214, 0.1); }
+.card-or .card-icon { color: var(--ember-orange); background: rgba(217, 100, 15, 0.12); }
+.card-sm .card-icon { color: var(--alert-red); background: rgba(220, 53, 69, 0.1); }
+.card-pr .card-icon { color: var(--midnight); background: rgba(11, 42, 74, 0.08); }
+
+.card-code {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 1.35rem;
+  color: var(--midnight);
+  letter-spacing: 0.03em;
+  margin-top: 4px;
+}
+.card-name { font-weight: 600; color: var(--ink-soft); font-size: 0.92rem; }
+.card-meta {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--ink-faint);
+  background: var(--sky-tint);
+  padding: 4px 13px;
+  border-radius: 999px;
+}
+.card-meta .member-count { font-family: var(--font-mono); font-weight: 700; color: var(--brand-blue); }
+
+.card-go {
+  position: absolute; bottom: 16px; left: 18px;
+  opacity: 0;
+  transform: translateX(6px);
+  transition: all var(--transition-base);
+}
+.committee-card:hover .card-go { opacity: 1; transform: translateX(0); }
+.card-hr .card-go { color: var(--brand-blue); }
+.card-or .card-go { color: var(--ember-orange); }
+.card-sm .card-go { color: var(--alert-red); }
+.card-pr .card-go { color: var(--midnight); }
+
+/* ----- 7) لوحة التحكم: الهيدر الداخلي وزر الرجوع ----- */
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 22px 0 24px;
+}
+.back-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--paper);
+  border: 1.5px solid var(--border-soft);
+  color: var(--brand-blue);
+  font-weight: 700; font-size: 0.9rem;
+  padding: 10px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-base);
+}
+.back-btn:hover {
+  background: var(--brand-blue);
+  color: var(--paper);
+  border-color: var(--brand-blue);
+  transform: translateX(4px);
+}
+
+.dashboard-title-wrap { display: flex; align-items: center; gap: 12px; }
+.dashboard-icon {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--sky-tint);
+  color: var(--brand-blue);
+  flex-shrink: 0;
+}
+.dashboard-icon svg { width: 24px; height: 24px; }
+#dashboard-title { font-size: 1.25rem; font-weight: 800; color: var(--midnight); }
+
+/* ----- 8) شريط إضافة عضو ----- */
+.add-member-row { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.member-input {
+  flex: 1; min-width: 220px;
+  font-size: 0.95rem;
+  padding: 13px 18px;
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  color: var(--ink);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+}
+.member-input::placeholder { color: var(--ink-faint); }
+.member-input:focus {
+  outline: none;
+  border-color: var(--brand-blue);
+  box-shadow: 0 0 0 4px rgba(29, 95, 214, 0.12);
+}
+.member-input.input-error {
+  border-color: var(--alert-red);
+  animation: shake 0.4s;
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.btn-add {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg, var(--brand-blue), var(--midnight));
+  color: var(--paper);
+  border: none; border-radius: var(--radius-md);
+  padding: 13px 22px;
+  font-weight: 700; font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+.btn-add:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.btn-add:active { transform: translateY(0) scale(0.97); }
+
+/* ----- 9) بطاقة الجدول ----- */
+.table-card {
+  background: var(--paper);
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--border-soft);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.table-scroll { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; }
+
+thead th {
+  text-align: start;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 16px 18px;
+  background: var(--sky-tint);
+  border-bottom: 1px solid var(--border-soft);
+  white-space: nowrap;
+}
+thead th:not(.col-name):not(.col-actions) { text-align: center; }
+
+tbody td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+  font-size: 0.93rem;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr {
+  animation: rowFade 0.25s ease;
+  transition: background var(--transition-base);
+}
+@keyframes rowFade {
+  from { opacity: 0.3; }
+  to   { opacity: 1; }
+}
+tbody tr:hover { background: var(--sky-tint); }
+
+td:nth-child(2), td:nth-child(3) { text-align: center; }
+
+/* اسم العضو + شارة الترتيب + شريط السجل */
+.member-name {
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rank-badge { font-size: 1rem; }
+
+/* شريط عرض آخر الإيفنتات (نقاط ملونة): الأخضر حضور، البرتقالي غياب.
+   يبقى اتجاهه من اليسار لليمين (ltr) بشكل متعمد ليقرأ كخط زمني عالمي (الأقدم يسار، الأحدث يمين)
+   بصرف النظر عن اتجاه الصفحة العام، والنقطة الأخيرة (الأحدث) محاطة بحلقة رفيعة لتمييزها. */
+.history-strip {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 6px;
+  direction: ltr;
+}
+.pip {
+  width: 9px; height: 9px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  background: var(--border-soft);
+}
+.pip-attend { background: var(--success-green); }
+.pip-miss { background: var(--ember-orange); }
+.pip-latest { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink-faint); }
+.history-more {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--ink-faint);
+  margin-left: 2px;
+}
+
+.alert-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 6px;
+  font-size: 0.72rem; font-weight: 700;
+  color: var(--alert-red);
+  background: rgba(220, 53, 69, 0.1);
+  padding: 3px 10px;
+  border-radius: 999px;
+  width: fit-content;
+}
+
+/* شارات عدّاد الحضور والغياب */
+.count-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px;
+  padding: 5px 10px;
+  font-family: var(--font-mono);
+  font-weight: 700; font-size: 0.95rem;
+  border-radius: 999px;
+}
+.count-attend { background: rgba(22, 163, 74, 0.12); color: var(--success-green); }
+.count-miss { background: rgba(217, 100, 15, 0.12); color: var(--ember-orange); }
+
+/* صف التنبيه: 3 غيابات متتالية أو أكثر */
+tr.alert-row td { animation: alertPulse 2.4s ease-in-out infinite; }
+tr.alert-row td:first-child { border-right: 4px solid var(--alert-red); }
+@keyframes alertPulse {
+  0%, 100% { background-color: rgba(220, 53, 69, 0.05); }
+  50% { background-color: rgba(220, 53, 69, 0.13); }
+}
+
+/* أزرار الإجراءات: حضور (+) / غياب (-) / حذف (×) */
+.action-buttons { display: flex; gap: 6px; justify-content: center; }
+.btn-action {
+  width: 34px; height: 34px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: 10px;
+  font-family: var(--font-mono); font-weight: 700; font-size: 1.15rem;
+  line-height: 1;
+  color: var(--paper);
+  cursor: pointer;
+  transition: transform var(--transition-base), filter var(--transition-base), box-shadow var(--transition-base);
+}
+.btn-action:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: var(--shadow-sm); }
+.btn-action:active { transform: translateY(0) scale(0.92); }
+
+.btn-attend { background: var(--success-green); }
+.btn-miss { background: var(--ember-orange); }
+.btn-delete {
+  background: var(--paper);
+  color: var(--ink-faint);
+  border: 1.5px solid var(--border-soft);
+  font-size: 1rem;
+}
+.btn-delete:hover { background: var(--alert-red); color: var(--paper); border-color: var(--alert-red); }
+
+/* ----- 10) حالة عدم وجود أعضاء ----- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 56px 24px;
+  color: var(--ink-faint);
+}
+.empty-state svg { color: var(--border-soft); }
+.empty-state p { font-weight: 700; color: var(--ink-soft); font-size: 1rem; }
+.empty-state span { font-size: 0.85rem; }
+
+/* ----- 11) مفتاح الألوان (Legend) ----- */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 18px;
+  padding: 4px 6px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.legend-item { display: flex; align-items: center; gap: 7px; }
+.dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.dot-attend { background: var(--success-green); }
+.dot-miss { background: var(--ember-orange); }
+.dot-alert { background: var(--alert-red); }
+
+/* ----- 12) إشعار Toast ----- */
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--midnight);
+  color: var(--paper);
+  padding: 14px 26px;
+  border-radius: 999px;
+  font-weight: 600; font-size: 0.9rem;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 1000;
+  max-width: 90vw;
+  text-align: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.toast-warning { background: var(--alert-red); }
+
+/* ----- 13) الفوتر ----- */
+.app-footer {
+  position: relative; z-index: 1;
+  text-align: center;
+  padding: 20px 24px 30px;
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+}
+
+
+/* ==========================================================================
+   14) التجاوب مع الشاشات الصغيرة (Responsive)
+   ========================================================================== */
+
+/* تحويل الجدول إلى قائمة بطاقات على الشاشات الصغيرة بدلاً من تمريره أفقياً */
+/* تحويل الجدول إلى بطاقات مدمجة ومرتبة على الشاشات الصغيرة */
+@media (max-width: 640px) {
+  thead { display: none; }
+  tbody { display: block; width: 100%; }
+
+  /* تحويل الصف لبطاقة مرنة (Flexbox) */
+  tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 14px 0; /* مسافة بين البطاقات */
+    border: 1.5px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    background: var(--paper);
+  }
+  
+  /* تعديل شكل التنبيه للغياب المتكرر ليكون شريطاً علوياً */
+  tr.alert-row td:first-child { border-right: none; }
+  tr.alert-row { border-top: 4px solid var(--alert-red); }
+
+  /* إلغاء التنسيقات الافتراضية للخلايا */
+  td {
+    display: block;
+    width: auto;
+    border: none !important;
+    padding: 0 !important;
+  }
+
+  /* الخلية 1: الاسم (تأخذ السطر بالكامل) */
+  td:nth-child(1) {
+    width: 100%;
+    border-bottom: 1px dashed var(--border-soft) !important;
+    padding-bottom: 12px !important;
+    margin-bottom: 12px;
+    text-align: right;
+  }
+  td:nth-child(1)::before { display: none; } /* إخفاء كلمة "الاسم" */
+
+  /* الخلية 2 و 3: الحضور والغياب (بجوار بعض) */
+  td:nth-child(2), td:nth-child(3) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-left: 18px; /* مسافة فاصلة لليسار */
+  }
+  
+  /* إظهار كلمات "الحضور" و "الغياب" بخط صغير فوق الرقم */
+  td:nth-child(2)::before, 
+  td:nth-child(3)::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--ink-faint);
+    margin-bottom: 6px;
+  }
+
+  /* الخلية 4: الإجراءات (تأخذ باقي المساحة وتدفع الأزرار لليسار) */
+  td:nth-child(4) {
+    flex: 1; /* التمدد لملء الفراغ المتبقي في السطر */
+    display: flex;
+    justify-content: flex-end; /* دفع الأزرار لأقصى اليسار */
+  }
+  td:nth-child(4)::before { display: none; } /* إخفاء كلمة "الإجراءات" */
+
+  .action-buttons { justify-content: flex-end; }
+}
+
+@media (max-width: 480px) {
+  .app-header { padding: 22px 16px 14px; }
+  .app-main { padding: 8px 16px 50px; }
+  .dashboard-header { flex-direction: column; align-items: flex-start; }
+  .committee-card { padding: 24px 16px 40px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== أشكال خلفية زخرفية (ديكور فقط، لا تحتوي محتوى) ===================== -->
+<div class="bg-decor" aria-hidden="true">
+  <span class="blob blob-blue"></span>
+  <span class="blob blob-orange"></span>
+</div>
+
+<!-- ===================== الهيدر الرئيسي ===================== -->
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-badge">YLY</span>
+      <div class="brand-text">
+        <h1>نظام متابعة لجان YLY</h1>
+        <p>شباب يدير شباب — محافظة الجيزة · وزارة الشباب والرياضة</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="app-main">
+
+  <!-- ===================== 1) الواجهة الرئيسية: بطاقات اللجان الأربع ===================== -->
+  <section id="main-view" class="view main-view active">
+    <div class="section-intro">
+      <h2>اختر اللجنة</h2>
+      <p>اضغط على إحدى اللجان لعرض وإدارة سجل حضور وغياب أعضائها</p>
+    </div>
+
+    <div class="cards-grid">
+
+      <!-- بطاقة لجنة الموارد البشرية HR -->
+      <button class="committee-card card-hr" data-committee="HR" type="button">
+        <span class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <span class="card-code">HR</span>
+        <span class="card-name">الموارد البشرية</span>
+        <span class="card-meta"><span class="member-count" id="count-HR">0</span> عضو</span>
+        <span class="card-go" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </span>
+      </button>
+
+      <!-- بطاقة لجنة التنظيم OR -->
+      <button class="committee-card card-or" data-committee="OR" type="button">
+        <span class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 12h6M9 16h6M9 9h1.01"/></svg>
+        </span>
+        <span class="card-code">OR</span>
+        <span class="card-name">التنظيم</span>
+        <span class="card-meta"><span class="member-count" id="count-OR">0</span> عضو</span>
+        <span class="card-go" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </span>
+      </button>
+
+      <!-- بطاقة لجنة التواصل الاجتماعي SM -->
+      <button class="committee-card card-sm" data-committee="SM" type="button">
+        <span class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>
+        </span>
+        <span class="card-code">SM</span>
+        <span class="card-name">التواصل الاجتماعي</span>
+        <span class="card-meta"><span class="member-count" id="count-SM">0</span> عضو</span>
+        <span class="card-go" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </span>
+      </button>
+
+      <!-- بطاقة لجنة العلاقات العامة PR -->
+      <button class="committee-card card-pr" data-committee="PR" type="button">
+        <span class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </span>
+        <span class="card-code">PR</span>
+        <span class="card-name">العلاقات العامة</span>
+        <span class="card-meta"><span class="member-count" id="count-PR">0</span> عضو</span>
+        <span class="card-go" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </span>
+      </button>
+
+    </div>
+  </section>
+
+  <!-- ===================== 2) لوحة تحكم اللجنة المختارة ===================== -->
+  <section id="dashboard-view" class="view dashboard-view">
+
+    <div class="dashboard-header">
+      <button id="back-btn" class="back-btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        <span>الرئيسية</span>
+      </button>
+      <div class="dashboard-title-wrap">
+        <span id="dashboard-icon" class="dashboard-icon"></span>
+        <h2 id="dashboard-title">لجنة</h2>
+      </div>
+    </div>
+
+    <!-- شريط إضافة عضو جديد -->
+    <div class="add-member-row">
+      <input type="text" id="member-name-input" class="member-input" placeholder="اكتب اسم العضو الجديد..." maxlength="60" autocomplete="off">
+      <button id="add-member-btn" class="btn-add" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>إضافة عضو</span>
+      </button>
+    </div>
+
+    <!-- جدول الأعضاء -->
+    <div class="table-card">
+      <div class="table-scroll" id="table-scroll">
+        <table id="members-table">
+          <thead>
+            <tr>
+              <th class="col-name">الاسم</th>
+              <th>الحضور</th>
+              <th>الغياب</th>
+              <th class="col-actions">الإجراءات</th>
+            </tr>
+          </thead>
+          <!-- يتم بناء الصفوف ديناميكياً بواسطة script.js عبر renderMembersTable() -->
+          <tbody id="members-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- حالة عدم وجود أعضاء بعد -->
+      <div id="empty-state" class="empty-state hidden">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <p>لا يوجد أعضاء في هذه اللجنة بعد</p>
+        <span>ابدأ بإضافة أول عضو من الحقل بالأعلى</span>
+      </div>
+    </div>
+
+    <!-- مفتاح الألوان لتوضيح دلالة كل لون -->
+    <div class="legend">
+      <span class="legend-item"><i class="dot dot-attend"></i> حضور</span>
+      <span class="legend-item"><i class="dot dot-miss"></i> غياب</span>
+      <span class="legend-item"><i class="dot dot-alert"></i> غياب متتالي 3 مرات فأكثر (تنبيه)</span>
+    </div>
+
+  </section>
+
+</main>
+
+<!-- ===================== إشعار Toast لتأكيد الإجراءات ===================== -->
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<footer class="app-footer">
+  <p>نظام داخلي لمتابعة متطوعي لجان YLY — محافظة الجيزة</p>
+</footer>
+
+<script>
+/* ==========================================================================
+   نظام متابعة لجان YLY - الجيزة
+   ملف المنطق البرمجي (JavaScript) - Vanilla JS
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  // 1) الإعدادات
+  const STORAGE_KEY = 'yly_giza_committees_v1';
+  const MAX_VISIBLE_HISTORY = 8;
+  const COMMITTEES = {
+    HR: { fullName: 'الموارد البشرية', color: '#1D5FD6', bg: 'rgba(29,95,214,0.1)', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
+    OR: { fullName: 'التنظيم', color: '#D9640F', bg: 'rgba(217,100,15,0.12)', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 12h6M9 16h6M9 9h1.01"/></svg>' },
+    SM: { fullName: 'التواصل الاجتماعي', color: '#DC3545', bg: 'rgba(220,53,69,0.1)', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>' },
+    PR: { fullName: 'العلاقات العامة', color: '#0B2A4A', bg: 'rgba(11,42,74,0.08)', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>' }
+  };
+
+  // 2) حالة التطبيق
+  let appData = { HR: [], OR: [], SM: [], PR: [] };
+  let currentCommittee = null;
+  const els = {};
+
+  // 3) Storage
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      Object.keys(appData).forEach((key) => {
+        appData[key] = Array.isArray(parsed[key]) ? parsed[key] : [];
+      });
+    } catch (err) { console.error('Error loading data', err); }
+  }
+
+  function saveData() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } 
+    catch (err) { showToast('تعذّر حفظ البيانات', true); }
+  }
+
+  // 4) Helpers
+  function getAttendedCount(history) { return history.filter((h) => h === 'attend').length; }
+  function getMissedCount(history) { return history.filter((h) => h === 'miss').length; }
+  function getConsecutiveMisses(history) {
+    let count = 0;
+    for (let i = history.length - 1; i >= 0; i--) {
+      if (history[i] === 'miss') count++;
+      else break;
+    }
+    return count;
+  }
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  function generateId() { return 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  // 5) DOM Cache
+  function cacheElements() {
+    els.mainView = document.getElementById('main-view');
+    els.dashboardView = document.getElementById('dashboard-view');
+    els.dashboardTitle = document.getElementById('dashboard-title');
+    els.dashboardIcon = document.getElementById('dashboard-icon');
+    els.backBtn = document.getElementById('back-btn');
+    els.memberInput = document.getElementById('member-name-input');
+    els.addBtn = document.getElementById('add-member-btn');
+    els.membersTbody = document.getElementById('members-tbody');
+    els.emptyState = document.getElementById('empty-state');
+    els.tableScroll = document.getElementById('table-scroll');
+    els.toast = document.getElementById('toast');
+    els.cards = document.querySelectorAll('.committee-card');
+  }
+
+  // 6) Navigation
+  function openDashboard(committeeKey) {
+    currentCommittee = committeeKey;
+    const info = COMMITTEES[committeeKey];
+
+    els.mainView.classList.remove('active');
+    els.dashboardView.classList.add('active');
+
+    els.dashboardTitle.textContent = 'لجنة ' + info.fullName + ' (' + committeeKey + ')';
+    els.dashboardIcon.innerHTML = info.icon;
+    els.dashboardIcon.style.color = info.color;
+    els.dashboardIcon.style.background = info.bg;
+
+    els.memberInput.value = '';
+    renderMembersTable();
+    els.memberInput.focus();
+  }
+
+  function closeDashboard() {
+    currentCommittee = null;
+    els.dashboardView.classList.remove('active');
+    els.mainView.classList.add('active');
+    updateMainCounts();
+  }
+
+  // 7) Counts
+  function updateMainCounts() {
+    Object.keys(appData).forEach(key => {
+      const countEl = document.getElementById('count-' + key);
+      if (countEl) countEl.textContent = appData[key].length;
+    });
+  }
+
+  // 8) Toast Notification
+  let toastTimeout;
+  function showToast(msg, isWarning = false) {
+    els.toast.textContent = msg;
+    if (isWarning) els.toast.classList.add('toast-warning');
+    else els.toast.classList.remove('toast-warning');
+    
+    els.toast.classList.add('show');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => els.toast.classList.remove('show'), 3000);
+  }
+
+  // 9) Add Member
+  function addMember() {
+    const name = els.memberInput.value.trim();
+    if (!name) {
+      els.memberInput.classList.add('input-error');
+      setTimeout(() => els.memberInput.classList.remove('input-error'), 400);
+      return;
+    }
+    const newMember = { id: generateId(), name: escapeHtml(name), history: [] };
+    appData[currentCommittee].push(newMember);
+    saveData();
+    renderMembersTable();
+    els.memberInput.value = '';
+    els.memberInput.focus();
+    showToast('تمت إضافة ' + newMember.name);
+  }
+
+  // 10) Actions (Attend/Miss/Delete) - Global Scope
+  window.handleAction = function(action, id) {
+    const members = appData[currentCommittee];
+    const index = members.findIndex(m => m.id === id);
+    if (index === -1) return;
+    
+    const member = members[index];
+    if (action === 'delete') {
+      if (confirm('هل أنت متأكد من حذف ' + member.name + '؟')) {
+        members.splice(index, 1);
+        saveData();
+        renderMembersTable();
+        showToast('تم حذف ' + member.name);
+      }
+      return;
+    }
+    member.history.push(action);
+    saveData();
+    renderMembersTable();
+  };
+
+  /// 11) Render Table
+  function renderMembersTable() {
+    const members = appData[currentCommittee];
+
+    // --- التعديل الجديد: ترتيب الأعضاء حسب مرات الحضور من الأعلى للأقل ---
+    members.sort((a, b) => {
+      const attendA = getAttendedCount(a.history);
+      const attendB = getAttendedCount(b.history);
+      return attendB - attendA;
+    });
+    // -----------------------------------------------------------
+
+    els.membersTbody.innerHTML = '';
+    
+    if (members.length === 0) {
+      els.tableScroll.classList.add('hidden');
+      els.emptyState.classList.remove('hidden');
+      return;
+    }
+    els.tableScroll.classList.remove('hidden');
+    els.emptyState.classList.add('hidden');
+    
+    members.forEach((member, index) => {
+      const attendCount = getAttendedCount(member.history);
+      const missCount = getMissedCount(member.history);
+      const consecutiveMisses = getConsecutiveMisses(member.history);
+      const isAlert = consecutiveMisses >= 3;
+      
+      let pipsHtml = '';
+      const recentHistory = member.history.slice(-MAX_VISIBLE_HISTORY);
+      recentHistory.forEach((h, i) => {
+        const isLatest = (i === recentHistory.length - 1) ? 'pip-latest' : '';
+        const pipClass = h === 'attend' ? 'pip-attend' : 'pip-miss';
+        pipsHtml += `<i class="pip ${pipClass} ${isLatest}" title="${h === 'attend' ? 'حضور' : 'غياب'}"></i>`;
+      });
+      if (member.history.length > MAX_VISIBLE_HISTORY) {
+        pipsHtml += `<span class="history-more">+${member.history.length - MAX_VISIBLE_HISTORY}</span>`;
+      }
+      
+      const tr = document.createElement('tr');
+      if (isAlert) tr.classList.add('alert-row');
+      
+      tr.innerHTML = `
+        <td data-label="الاسم">
+          <div class="member-name">
+            <span class="rank-badge">#${index + 1}</span>
+            ${member.name}
+          </div>
+          <div class="history-strip">${pipsHtml}</div>
+          ${isAlert ? '<div class="alert-badge">تنبيه: ' + consecutiveMisses + ' غياب متتالي</div>' : ''}
+        </td>
+        <td data-label="الحضور">
+          <span class="count-badge count-attend">${attendCount}</span>
+        </td>
+        <td data-label="الغياب">
+          <span class="count-badge count-miss">${missCount}</span>
+        </td>
+        <td data-label="الإجراءات" class="col-actions">
+          <div class="action-buttons">
+            <button class="btn-action btn-attend" title="تسجيل حضور" onclick="handleAction('attend', '${member.id}')">+</button>
+            <button class="btn-action btn-miss" title="تسجيل غياب" onclick="handleAction('miss', '${member.id}')">-</button>
+            <button class="btn-action btn-delete" title="حذف العضو" onclick="handleAction('delete', '${member.id}')">×</button>
+          </div>
+        </td>
+      `;
+      els.membersTbody.appendChild(tr);
+    });
+  }
+  // 12) Events Listener
+  function attachEvents() {
+    els.cards.forEach(card => {
+      card.addEventListener('click', () => openDashboard(card.dataset.committee));
+    });
+    els.backBtn.addEventListener('click', closeDashboard);
+    els.addBtn.addEventListener('click', addMember);
+    els.memberInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addMember();
+    });
+  }
+
+  // 13) Init
+  function init() {
+    cacheElements();
+    loadData();
+    updateMainCounts();
+    attachEvents();
+  }
+
+  // تشغيل الكود بمجرد تحميل الصفحة
+  document.addEventListener('DOMContentLoaded', init);
+
+})();
+</script>
+</body>
+</html>
